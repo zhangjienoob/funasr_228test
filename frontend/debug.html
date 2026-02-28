@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 调试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        h2 {
+            color: #409eff;
+        }
+        button {
+            background-color: #409eff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #66b1ff;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            background-color: #f5f7fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .error {
+            background-color: #fef0f0;
+            color: #f56c6c;
+        }
+        .success {
+            background-color: #f0f9ff;
+            color: #67c23a;
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+        .info {
+            color: #666;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>语音识别 API 调试页面</h1>
+    
+    <div class="container">
+        <h2>1. 健康检查</h2>
+        <button onclick="checkHealth()">检查服务状态</button>
+        <div id="health-result" class="result" style="display: none;"></div>
+    </div>
+    
+    <div class="container">
+        <h2>2. 文件上传识别</h2>
+        <input type="file" id="audioFile" accept="audio/*">
+        <br>
+        <button onclick="uploadFile()" id="uploadBtn">上传并识别</button>
+        <div class="info" id="upload-info"></div>
+        <div id="upload-result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        async function checkHealth() {
+            const resultDiv = document.getElementById('health-result');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result';
+            resultDiv.textContent = '检查中...';
+            
+            try {
+                const response = await fetch('http://localhost:8000/api/health');
+                const data = await response.json();
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '错误: ' + error.message;
+            }
+        }
+        
+        async function uploadFile() {
+            const fileInput = document.getElementById('audioFile');
+            const resultDiv = document.getElementById('upload-result');
+            const infoDiv = document.getElementById('upload-info');
+            const uploadBtn = document.getElementById('uploadBtn');
+            
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert('请先选择文件');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result';
+            resultDiv.textContent = '上传中...';
+            infoDiv.textContent = `文件: ${file.name}, 大小: ${(file.size / 1024).toFixed(2)} KB`;
+            uploadBtn.disabled = true;
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                console.log('开始上传文件:', file.name);
+                const startTime = Date.now();
+                
+                const response = await fetch('http://localhost:8000/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const endTime = Date.now();
+                const duration = ((endTime - startTime) / 1000).toFixed(2);
+                
+                console.log('收到响应，耗时:', duration, '秒');
+                
+                const data = await response.json();
+                console.log('响应数据:', data);
+                
+                if (data.status === 'success') {
+                    resultDiv.className = 'result success';
+                    
+                    let resultText = '识别成功！\n\n';
+                    resultText += `耗时: ${duration} 秒\n`;
+                    resultText += `说话人数量: ${data.speaker_count || 0}\n`;
+                    resultText += `文本长度: ${data.text ? data.text.length : 0}\n`;
+                    resultText += `句子数量: ${data.sentences ? data.sentences.length : 0}\n\n`;
+                    
+                    resultText += '完整文本:\n';
+                    resultText += '─'.repeat(60) + '\n';
+                    resultText += (data.text || '无') + '\n';
+                    resultText += '─'.repeat(60) + '\n\n';
+                    
+                    if (data.sentences && data.sentences.length > 0) {
+                        resultText += '说话人分段:\n';
+                        resultText += '─'.repeat(60) + '\n';
+                        data.sentences.forEach((sentence, index) => {
+                            resultText += `[${index + 1}] ${sentence.speaker} (${formatTime(sentence.start)} - ${formatTime(sentence.end)})\n`;
+                            resultText += `${sentence.text}\n\n`;
+                        });
+                    } else {
+                        resultText += '⚠ 未检测到说话人分段信息\n';
+                    }
+                    
+                    resultText += '\n完整 JSON 响应:\n';
+                    resultText += '─'.repeat(60) + '\n';
+                    resultText += JSON.stringify(data, null, 2);
+                    
+                    resultDiv.textContent = resultText;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '识别失败: ' + (data.error || '未知错误');
+                }
+            } catch (error) {
+                console.error('上传错误:', error);
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '错误: ' + error.message;
+            } finally {
+                uploadBtn.disabled = false;
+            }
+        }
+        
+        function formatTime(ms) {
+            const seconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+    </script>
+</body>
+</html>
