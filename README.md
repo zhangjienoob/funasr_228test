@@ -48,21 +48,6 @@ python download_models.py
 
 ## 安装步骤
 
-### 快速安装（推荐）
-
-**Windows:**
-```bash
-cd backend
-install_dependencies.bat
-```
-
-**Linux/Mac:**
-```bash
-cd backend
-chmod +x install_dependencies.sh
-./install_dependencies.sh
-```
-
 ### 手动安装
 
 ### 1. 后端安装
