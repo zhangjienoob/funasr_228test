@@ -74,8 +74,6 @@ sudo apt install ffmpeg
 brew install ffmpeg
 ```
 
-详细安装说明：[backend/install_ffmpeg.md](backend/install_ffmpeg.md)
-
 ### 2. 前端安装
 
 ```bash
@@ -157,7 +155,6 @@ npm run dev
 ASR_MODE = "simple"  # 简化模式（推荐）
 ```
 
-详细说明请查看：[FIX_PUNC_MISMATCH.md](FIX_PUNC_MISMATCH.md)
 
 ### 环境检查
 
@@ -199,7 +196,6 @@ grep ERROR backend/logs/*.log
 2. 检查上传的文件格式（支持 WAV, MP3, FLAC, M4A, OGG, OPUS）
 3. 查看详细日志：`backend/logs/asr_service_*.log`
 
-详细解决方案请查看 [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
 ## 注意事项
 
